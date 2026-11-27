@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Plus, ListPlus, Calendar, Flag } from "lucide-react";
 
 const initialFields = { title: "", description: "", priority: "medium", dueDate: "" };
 
@@ -51,7 +52,7 @@ export default function TodoForm({ onAddTodo, titleInputRef }) {
                 id="new-task-title"
                 name="title"
                 type="text"
-                placeholder="เพิ่มงานใหม่..."
+                placeholder="พิมพ์ชื่องานใหม่ที่ต้องทำ..."
                 maxLength={300}
                 aria-label="ชื่องาน"
                 value={fields.title}
@@ -62,27 +63,37 @@ export default function TodoForm({ onAddTodo, titleInputRef }) {
             <textarea
                 ref={descriptionRef}
                 name="description"
-                placeholder="รายละเอียด (ไม่บังคับ) — Shift+Enter เพื่อขึ้นบรรทัดใหม่"
+                placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ) — กด Shift+Enter เพื่อขึ้นบรรทัดใหม่"
                 maxLength={2000}
                 aria-label="รายละเอียดงาน"
                 value={fields.description}
                 onChange={handleChange}
                 disabled={isSubmitting}
             />
-            <button className="bullet-button" type="button" onClick={insertBullet} disabled={isSubmitting}>• เพิ่มรายการ</button>
-            <select name="priority" value={fields.priority} onChange={handleChange} aria-label="ระดับความสำคัญ" disabled={isSubmitting}>
-                <option value="low">ความสำคัญต่ำ</option>
-                <option value="medium">ความสำคัญกลาง</option>
-                <option value="high">ความสำคัญสูง</option>
-                <option value="urgent">เร่งด่วน</option>
-            </select>
-            <label className="due-date-field">
-                <span>กำหนดเสร็จ</span>
-                <input name="dueDate" type="date" value={fields.dueDate} onChange={handleChange} aria-label="วันที่ควรเสร็จ" disabled={isSubmitting} />
-            </label>
-            <button className="add-button" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "กำลังบันทึก..." : "＋ เพิ่มงาน"}
+            <button className="bullet-button" type="button" onClick={insertBullet} disabled={isSubmitting}>
+                <ListPlus size={14} />
+                <span>แทรกรายการย่อย (•)</span>
             </button>
+            <div className="form-options-row">
+                <div className="form-select-group">
+                    <Flag size={14} className="input-prefix-icon" />
+                    <select name="priority" value={fields.priority} onChange={handleChange} aria-label="ระดับความสำคัญ" disabled={isSubmitting}>
+                        <option value="low">ความสำคัญต่ำ</option>
+                        <option value="medium">ความสำคัญกลาง</option>
+                        <option value="high">ความสำคัญสูง</option>
+                        <option value="urgent">🔥 เร่งด่วน</option>
+                    </select>
+                </div>
+                <label className="due-date-field">
+                    <Calendar size={14} className="input-prefix-icon" />
+                    <span>กำหนดส่ง</span>
+                    <input name="dueDate" type="date" value={fields.dueDate} onChange={handleChange} aria-label="วันที่ควรเสร็จ" disabled={isSubmitting} />
+                </label>
+                <button className="add-button" type="submit" disabled={isSubmitting}>
+                    <Plus size={16} />
+                    <span>{isSubmitting ? "กำลังบันทึก..." : "เพิ่มงาน"}</span>
+                </button>
+            </div>
         </form>
     );
 }

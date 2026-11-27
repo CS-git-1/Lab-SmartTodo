@@ -1,5 +1,10 @@
 ﻿# คู่มือทำต่อ: Deploy Smart Todo บน Azure
 
+> ⚠️ **ข้อควรทราบสำคัญเรื่อง Lifecycle & การพัฒนา (อัปเดต 2026-11-27):**
+> 1. **Local Development Only:** ในการพัฒนาให้แก้ไขโค้ดบนเครื่อง Local นี้โดยตรง ไม่ต้องดึงโค้ดลงมาเขียนทับ
+> 2. **Azure Free Tier Expiry (กำหนดลบก่อน/ภายใน 11 ธ.ค. 2026):** Subscription ปัจจุบันเป็นโควตาฟรีที่จะหมดอายุวันที่ 11 Dec 2026 เมื่อทดสอบการทำงานบน Azure เสร็จสิ้นแล้ว **จะลบ Resource ทั้งหมดบน Azure ออก** เพื่อป้องกันค่าใช้จ่าย
+> 3. **แผนทำ Portfolio บน Free Services:** หลังจากลบ Azure แล้ว จะทำการปรับแต่งโค้ดเพื่อย้ายไป Host บนบริการฟรีถาวร (เช่น Render, Vercel, Supabase ฯลฯ) เพื่อใช้เป็นผลงาน Portfolio ให้ผู้อื่นเปิดชมได้ในระยะยาว
+
 > Historical details below include the retired Static Web Apps deployment. Current production status is recorded in the final "Current status" section; users should open the Container App URL listed there.
 
 เอกสารนี้บันทึกสถาปัตยกรรม เหตุผลที่เปลี่ยนวิธี host สถานะปัจจุบัน และขั้นตอนที่ต้องทำต่อสำหรับทั้ง frontend และ backend เพื่อกลับมาทำงานภายหลังได้โดยไม่ต้องไล่บทสนทนาเดิม
@@ -48,11 +53,10 @@
 
 ### GitHub
 
-- `main` ล่าสุดที่ยืนยันก่อนเอกสารอัปเดตนี้: commit `fad25e6` (`Connect frontend to Azure API`).
-- GitHub มีโฟลเดอร์ `backend/`, source, schema และ migration.
-- GitHub มี `backend/Dockerfile`, `.dockerignore`, `frontend/.env.production` และ handoff นี้.
-- Legacy workflow `.github/workflows/azure-static-web-apps-lemon-pond-06b37d700.yml` still deploys the retired Static Web App; it does not deploy the current Container App frontend.
-- GitHub Actions run `44280600221` สำหรับ commit `fad25e6` จบด้วย success และ deploy frontend แล้ว.
+- `main` ล่าสุด: commit `1cf014b` (`Serve frontend with API and restore auth session`).
+- GitHub มีโฟลเดอร์ `backend/`, `frontend/`, source, schema, migration และ Dockerfile สำหรับ unified image.
+- มีการเพิ่ม `AGENTS.md` และโฟลเดอร์ `.agents/skills/` (รวมถึง `azure-deploy`, `review-after-ai-coding`, `test-framework-builder`) เพื่อสนับสนุนการทำงานร่วมกับ AI Coding Agents (เช่น Antigravity/agy และ Codex).
+- Legacy workflow `.github/workflows/azure-static-web-apps-lemon-pond-06b37d700.yml` ยังคงเป็นของ Static Web App เดิมที่เลิกใช้แล้ว (ไม่ deploy Container App ปัจจุบัน).
 
 ### Azure Container Apps
 
@@ -115,25 +119,32 @@ Backend ต้องใช้ Azure SQL `sqldb-smarttodo.database.windows.net`, 
 
 ## ขั้นตอนทำต่อ: Deploy backend
 
+> 💡 **การทำงานร่วมกับ AI Agent:** สามารถเรียกใช้ Skill [azure-deploy](.agents/skills/azure-deploy/SKILL.md) เพื่อให้ AI รันคำสั่ง Build, Push, Update และ Verify ตาม Workflow นี้ได้โดยตรง
+
 ไฟล์ local ที่เตรียมไว้:
 
-- `backend/Dockerfile` — Node 22 Alpine, `npm ci --omit=dev`, start API ที่ port 3000.
-- `backend/.dockerignore` — กัน `.env`/node_modules เข้าสู่ image build context.
-- `backend/src/server.js` — local working-tree change ให้ default host `0.0.0.0`; ตรวจว่า commit ล่าสุดยังมีการแก้ไขนี้ก่อน deploy.
+- `backend/Dockerfile` — Multi-stage build (build frontend จาก root context แล้วแพ็กรวมกับ Node 22 Alpine API ที่ port 3000).
+- `backend/.dockerignore` และ `.dockerignore` — กัน `.env`/node_modules เข้าสู่ image build context.
+- `backend/src/server.js` — กำหนด host เริ่มต้นเป็น `0.0.0.0`.
 
 ### วิธี A: Local Docker build/push (ข้าม ACR Tasks)
 
 1. เปิด Docker Desktop และรอให้ `docker info --format '{{.ServerVersion}}'` แสดง server version. `az containerapp up --source` ไม่ได้ใช้ local engine; มัน build image ใน Azure ผ่าน ACR Tasks.
 2. ตรวจสิทธิ์ ACR: `az acr login --name caaff190caa2acr`.
-3. Build image จาก root repository:
+3. Build image จาก root repository (ต้องชี้ root `.` เพื่อให้ Docker เข้าถึงทั้ง `frontend/` และ `backend/`):
 
    ```powershell
-   docker build -t caaff190caa2acr.azurecr.io/smart-todo-api:latest .\backend
-   docker push caaff190caa2acr.azurecr.io/smart-todo-api:latest
+   $TAG = "v" + (Get-Date -Format "yyyyMMdd-HHmm")
+   docker build --platform linux/amd64 -t caaff190caa2acr.azurecr.io/smart-todo-api:$TAG -f backend/Dockerfile .
+   docker push caaff190caa2acr.azurecr.io/smart-todo-api:$TAG
    ```
 
 4. ผูก ACR pull credentials ให้ Container App ด้วย `az containerapp registry set` ถ้า registry เป็น private.
-5. Deploy image ไป `app-todo-api-01` ด้วย `az containerapp update --image ...` และตั้ง ingress target port 3000.
+5. Deploy image ไป `app-todo-api-01` ด้วย:
+   ```powershell
+   az containerapp update -n app-todo-api-01 -g rg-camp-azure-01 --image caaff190caa2acr.azurecr.io/smart-todo-api:$TAG
+   ```
+   และตั้ง ingress target port 3000.
 6. ตั้ง runtime env vars/secrets ด้วย Azure Container Apps. อย่าใส่ secret literal ในคำสั่งที่แชร์หรือบันทึกในไฟล์.
 7. ตรวจ revision/image/port, `/health`, และ logs. วิธี local Docker นี้ใช้ deploy API รุ่นแรกสำเร็จแล้ว.
 
@@ -178,7 +189,7 @@ az containerapp logs show -n app-todo-api-01 -g rg-camp-azure-01 --type console 
 ```
 
 อย่าพิมพ์หรือแนบ `.env`, DB password, cookies, JWT/session tokens หรือ Azure credentials ใน issue/แชต/log ที่แชร์ได้.
-# สถานะปัจจุบัน (อัปเดต 2026-11-18)
+# สถานะปัจจุบัน (อัปเดต 2026-11-27)
 
 - URL ที่ให้ผู้ใช้เปิด: `https://app-todo-api-01.orangeplant-6ae0cf94.southeastasia.azurecontainerapps.io`
 - Container App revision `app-todo-api-01--0000007` รัน image `caaff190caa2acr.azurecr.io/smart-todo-api:session-refresh-v1` และเสิร์ฟทั้ง frontend กับ API.
@@ -186,3 +197,4 @@ az containerapp logs show -n app-todo-api-01 -g rg-camp-azure-01 --type console 
 - การ build ต้องใช้ repository root เป็น Docker context: `docker build --platform linux/amd64 -t <acr>/smart-todo-api:<tag> -f backend/Dockerfile .`
 - Vite settings are build-time values; the active Container App image builds with `VITE_API_BASE_URL=/api`.
 - Login และ F5 ผ่านตามที่ผู้ใช้ยืนยัน; ตรวจเมื่อ deploy: `/` ต้องตอบ `text/html`, `/health` และ `/api/health` ตอบ `200`.
+- เพิ่มระบบ Agent Tooling เรียบร้อย: กฎกลาง `AGENTS.md` และ Skills ใน `.agents/skills/` (`azure-deploy`, `review-after-ai-coding`, `test-framework-builder`) พร้อมสนับสนุนการพัฒนาและส่งต่องาน.

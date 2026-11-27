@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { User, LogOut, CheckCircle2, ListTodo, Clock, RefreshCw, AlertTriangle } from "lucide-react";
 import AuthForm from "./components/AuthForm.jsx";
 import TodoFilter from "./components/TodoFilter.jsx";
 import TodoForm from "./components/TodoForm.jsx";
@@ -265,21 +266,77 @@ export default function App() {
         completed: todos.filter((todo) => todo.completed).length,
     };
 
-    if (isCheckingSession) return <main className="app"><p role="status">กำลังตรวจสอบการเข้าสู่ระบบ...</p></main>;
+    const progressPercent = counts.all > 0 ? Math.round((counts.completed / counts.all) * 100) : 0;
+
+    if (isCheckingSession) return <main className="app"><p role="status" className="state-loading">กำลังตรวจสอบการเข้าสู่ระบบ...</p></main>;
     if (!isAuthenticated) return <AuthForm onAuthenticated={acceptAuthentication} />;
-    if (isLoading && !user) return <main className="app"><p role="status">กำลังเชื่อมต่อ...</p></main>;
+    if (isLoading && !user) return <main className="app"><p role="status" className="state-loading">กำลังเชื่อมต่อ...</p></main>;
 
     return (
         <main className="app">
-            <p className="eyebrow">จัดระเบียบวันของคุณ</p>
-            <h1><span className="title-gradient">รายการที่ต้องทำ</span></h1>
-            <p className="intro">ค่อย ๆ ทำทีละอย่าง แล้ววันนี้จะไปได้ไกลกว่าที่คิด</p>
-            <section className="panel" aria-label="จัดการรายการงาน">
-                <div className="section-head">
-                    <h2>งานของฉัน</h2>
-                    <span>{user?.displayName || user?.email}</span>
-                    <button className="filter-button" type="button" onClick={signOut}>ออกจากระบบ</button>
+            <header className="app-header">
+                <div className="user-bar">
+                    <div className="user-profile">
+                        <div className="user-avatar" aria-hidden="true">
+                            <User size={15} />
+                        </div>
+                        <span className="user-name">{user?.displayName || user?.email}</span>
+                    </div>
+                    <button className="signout-button" type="button" onClick={signOut} title="ออกจากระบบ">
+                        <LogOut size={14} />
+                        <span>ออกจากระบบ</span>
+                    </button>
                 </div>
+                <p className="eyebrow">Smart Todo Dashboard</p>
+                <h1><span className="title-gradient">รายการที่ต้องทำ</span></h1>
+                <p className="intro">ค่อย ๆ ทำทีละอย่าง แล้ววันนี้จะไปได้ไกลกว่าที่คิด</p>
+
+                {/* Dashboard Stats Cards */}
+                <div className="stats-dashboard">
+                    <div className="stat-card">
+                        <div className="stat-icon-wrap total" aria-hidden="true">
+                            <ListTodo size={18} />
+                        </div>
+                        <div className="stat-info">
+                            <span className="stat-label">งานทั้งหมด</span>
+                            <span className="stat-value">{counts.all}</span>
+                        </div>
+                    </div>
+                    <div className="stat-card">
+                        <div className="stat-icon-wrap active" aria-hidden="true">
+                            <Clock size={18} />
+                        </div>
+                        <div className="stat-info">
+                            <span className="stat-label">ยังไม่เสร็จ</span>
+                            <span className="stat-value">{counts.active}</span>
+                        </div>
+                    </div>
+                    <div className="stat-card">
+                        <div className="stat-icon-wrap completed" aria-hidden="true">
+                            <CheckCircle2 size={18} />
+                        </div>
+                        <div className="stat-info">
+                            <span className="stat-label">เสร็จแล้ว</span>
+                            <span className="stat-value">{counts.completed}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Progress Bar */}
+                {counts.all > 0 && (
+                    <div className="progress-section">
+                        <div className="progress-label-row">
+                            <span className="progress-label">ความคืบหน้าของงาน</span>
+                            <span className="progress-percent">{progressPercent}%</span>
+                        </div>
+                        <div className="progress-bar-bg" role="progressbar" aria-valuenow={progressPercent} aria-valuemin="0" aria-valuemax="100">
+                            <div className="progress-bar-fill" style={{ width: `${progressPercent}%` }} />
+                        </div>
+                    </div>
+                )}
+            </header>
+
+            <section className="panel" aria-label="จัดการรายการงาน">
                 <div className="search-section">
                     <TodoSearch keyword={searchKeyword} onSearchChange={setSearchKeyword} />
                     <span className="section-divider" aria-hidden="true">หรือเพิ่มงานใหม่</span>
@@ -288,16 +345,21 @@ export default function App() {
                 <p className={`form-message${messageType ? ` ${messageType}` : ""}`}
                     role={isError ? "alert" : "status"} aria-live={isError ? "assertive" : "polite"}>{message}</p>
                 <div className="section-head">
-                    {/* FIX #2: ลบ h2 ซ้ำออก เหลือแค่ count */}
                     <span className="count">{filteredTodos.length} รายการที่ตรงเงื่อนไข</span>
                 </div>
                 <TodoFilter currentStatus={statusFilter} currentPriority={priorityFilter} counts={counts}
                     onStatusChange={setStatusFilter} onPriorityChange={setPriorityFilter} onClearCompleted={handleClearCompleted}
                     isClearing={isClearing} />
-                {isLoading ? <p role="status">กำลังโหลดรายการ...</p> : loadError ? (
-                    <div className="form-message error" role="alert">
+                {isLoading ? (
+                    <div className="loading-state">
+                        <RefreshCw size={20} className="spinning" />
+                        <p role="status">กำลังโหลดรายการงาน...</p>
+                    </div>
+                ) : loadError ? (
+                    <div className="form-message error-banner" role="alert">
+                        <AlertTriangle size={18} />
                         <span>{loadError}</span>
-                        <button className="filter-button" type="button" onClick={retryLoad}>ลองโหลดอีกครั้ง</button>
+                        <button className="retry-btn" type="button" onClick={retryLoad}>ลองใหม่อีกครั้ง</button>
                     </div>
                 ) : (
                     <TodoList todos={filteredTodos} hasTasks={todos.length > 0}
