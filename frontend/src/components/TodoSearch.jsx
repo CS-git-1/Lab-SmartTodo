@@ -1,49 +1,43 @@
-import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
 
-export default function TodoSearch({ keyword, onSearchChange }) {
-    const [draft, setDraft] = useState(keyword);
-
-    useEffect(() => {
-        setDraft(keyword);
-    }, [keyword]);
-
-    function handleSubmit(event) {
-        event.preventDefault();
-        onSearchChange(draft);
+export default function TodoSearch({ keyword, onSearchChange, searchInputRef }) {
+    function handleChange(event) {
+        onSearchChange(event.target.value);
     }
 
     function handleClear() {
-        setDraft("");
         onSearchChange("");
     }
 
+    function handleSubmit(event) {
+        event.preventDefault();
+    }
+
     return (
-        <form className="search-form" onSubmit={handleSubmit}>
+        <form className="search-form" onSubmit={handleSubmit} role="search">
             <div className="search-input-wrapper">
-                <Search size={18} className="search-icon" />
+                <Search size={18} className="search-icon" aria-hidden="true" />
                 <input
+                    ref={searchInputRef}
                     className="search-input"
                     type="search"
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    placeholder="ค้นหางาน หรือรายละเอียด..."
+                    value={keyword}
+                    onChange={handleChange}
+                    placeholder="ค้นหางาน หรือรายละเอียด... (กด / เพื่อค้นหา)"
                     aria-label="ค้นหาในชื่องานหรือรายละเอียด"
                 />
-                {draft && (
+                {keyword && (
                     <button
                         type="button"
                         className="search-clear-btn"
                         onClick={handleClear}
                         aria-label="ล้างคำค้นหา"
+                        title="ล้างคำค้นหา"
                     >
                         <X size={15} />
                     </button>
                 )}
             </div>
-            <button className="search-button" type="submit">
-                ค้นหา
-            </button>
         </form>
     );
 }

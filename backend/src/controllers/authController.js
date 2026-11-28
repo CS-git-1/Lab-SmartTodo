@@ -1,8 +1,9 @@
-import { getTokenLifetimeSeconds, getUserById, loginUser, registerUser, requestPasswordReset, resetPassword, updateAvatar as updateAvatarService } from '../services/authService.js';
+import { changePassword as changePasswordService, getTokenLifetimeSeconds, getUserById, loginUser, registerUser, requestPasswordReset, resetPassword, updateAvatar as updateAvatarService, updateProfile as updateProfileService } from '../services/authService.js';
 import { logServerError, sendApiError } from '../utils/apiError.js';
 
 const authCookieName = 'smart-todo.session';
 const isProduction = process.env.NODE_ENV === 'production';
+const displayNamePattern = /^[a-zA-Z0-9\u0E00-\u0E7F\s]{1,100}$/;
 const authCookieBaseOptions = {
     httpOnly: true,
     secure: isProduction,
@@ -64,6 +65,41 @@ export async function updateAvatar(req, res) {
         const updated = await updateAvatarService(req.auth.userId, avatarUrl || null);
         return res.json({ success: true, data: updated });
     } catch (error) {
+        return databaseError(res, error);
+    }
+}
+
+export async function updateProfile(req, res) {
+    const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
+    if (!displayName || displayName.length > 100 || !displayNamePattern.test(displayName)) {
+        return validationError(res, 'ชื่อที่แสดงต้องมีความยาว 1–100 ตัวอักษร และใช้ได้เฉพาะตัวอักษรและตัวเลขเท่านั้น');
+    }
+    try {
+        const updated = await updateProfileService(req.auth.userId, displayName);
+        return res.json({ success: true, data: updated });
+    } catch (error) {
+        return databaseError(res, error);
+    }
+}
+
+export async function changePassword(req, res) {
+    const { currentPassword, newPassword } = req.body ?? {};
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+        return validationError(res, 'กรุณาระบุรหัสผ่านปัจจุบัน');
+    }
+    if (typeof newPassword !== 'string' || newPassword.length < 10 || newPassword.length > 200) {
+        return validationError(res, 'รหัสผ่านใหม่ต้องมีความยาว 10–200 ตัวอักษร');
+    }
+    if (currentPassword === newPassword) {
+        return validationError(res, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม');
+    }
+    try {
+        await changePasswordService(req.auth.userId, { currentPassword, newPassword });
+        return res.json({ success: true, message: 'เปลี่ยนรหัสผ่านสำเร็จเรียบร้อยแล้ว' });
+    } catch (error) {
+        if (error.code === 'INVALID_CURRENT_PASSWORD') {
+            return sendApiError(res, 400, 'INVALID_CURRENT_PASSWORD', error.message);
+        }
         return databaseError(res, error);
     }
 }

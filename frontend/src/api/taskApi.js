@@ -63,6 +63,8 @@ function toTodo(task) {
         priority: task.priority <= 1 ? "low" : task.priority === 2 ? "medium" : task.priority === 3 ? "high" : "urgent",
         dueDate,
         completed: task.isCompleted ?? task.status === "done",
+        projectId: task.projectId ?? null,
+        sortOrder: task.sortOrder ?? 0,
         createdAt: timestamp(task.createdAt),
         updatedAt: timestamp(task.updatedAt),
     };
@@ -79,6 +81,8 @@ function toTaskChanges(changes) {
         payload.dueAt = changes.dueDate ? `${changes.dueDate}T00:00:00.000Z` : null;
     }
     if (Object.hasOwn(changes, "completed")) payload.status = changes.completed ? "done" : "todo";
+    if (Object.hasOwn(changes, "projectId")) payload.projectId = changes.projectId || null;
+    if (Object.hasOwn(changes, "sortOrder")) payload.sortOrder = changes.sortOrder;
     return payload;
 }
 

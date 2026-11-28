@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import authenticate from './middleware/authenticate.js';
 import authRoutes from './routes/auth.js';
+import projectRoutes from './routes/projects.js';
 import taskRoutes from './routes/tasks.js';
 import { logServerError, sendApiError } from './utils/apiError.js';
 
@@ -44,6 +45,7 @@ app.use((req, _res, next) => {
 });
 app.use(express.json({ limit: '16kb' }));
 app.use('/api/auth', authRoutes);
+app.use('/api/projects', authenticate, projectRoutes);
 app.use('/api/tasks', authenticate, taskRoutes);
 
 app.get('/health', (_req, res) => {

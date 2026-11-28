@@ -63,3 +63,11 @@ export function completePasswordReset(token, password) {
 export function updateUserAvatar(avatarUrl) {
     return authRequest("avatar", { method: "PUT", body: { avatarUrl } });
 }
+
+export function updateProfile(displayName) {
+    return authRequest("profile", { method: "PUT", body: { displayName } });
+}
+
+export function changePassword(currentPassword, newPassword) {
+    return authRequest("change-password", { method: "PUT", body: { currentPassword, newPassword } });
+}

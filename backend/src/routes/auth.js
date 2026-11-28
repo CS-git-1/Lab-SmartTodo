@@ -11,5 +11,7 @@ router.post('/forgot-password', asyncHandler(controller.forgotPassword));
 router.post('/reset-password', asyncHandler(controller.completePasswordReset));
 router.get('/me', authenticate, asyncHandler(controller.me));
 router.put('/avatar', authenticate, asyncHandler(controller.updateAvatar));
+router.put('/profile', authenticate, asyncHandler(controller.updateProfile));
+router.put('/change-password', authenticate, asyncHandler(controller.changePassword));
 
 export default router;

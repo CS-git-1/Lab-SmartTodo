@@ -14,14 +14,10 @@ body {
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
-    padding: 64px 20px;
+    padding: 0;
     background: radial-gradient(ellipse at 12% 0%, #ccecff 0, transparent 38%), radial-gradient(ellipse at 92% 10%, #dff6f5 0, transparent 32%), #eef8ff;
 }
 
 input, select, button { font: inherit; }
 
 .app h1 { font-family: "Noto Sans Thai", Tahoma, sans-serif; }
-
-@media (max-width: 560px) {
-    body { padding: 36px 15px; }
-}

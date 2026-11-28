@@ -27,6 +27,34 @@ export async function findUserById(userId) {
     return result.recordset[0] ?? null;
 }
 
+export async function findUserWithPasswordById(userId) {
+    const pool = await getPool();
+    const result = await pool.request().input('userId', sql.UniqueIdentifier, userId)
+        .query('SELECT UserId AS id, Email AS email, DisplayName AS displayName, PasswordHash AS passwordHash, AvatarUrl AS avatarUrl FROM dbo.Users WHERE UserId=@userId');
+    return result.recordset[0] ?? null;
+}
+
+export async function updateUserProfile(userId, displayName) {
+    const pool = await getPool();
+    const result = await pool.request()
+        .input('userId', sql.UniqueIdentifier, userId)
+        .input('displayName', sql.NVarChar(100), displayName)
+        .query(`UPDATE dbo.Users
+            SET DisplayName = @displayName, UpdatedAt = SYSUTCDATETIME()
+            OUTPUT INSERTED.UserId AS id, INSERTED.Email AS email, INSERTED.DisplayName AS displayName, INSERTED.AvatarUrl AS avatarUrl
+            WHERE UserId = @userId`);
+    return result.recordset[0] ?? null;
+}
+
+export async function updateUserPassword(userId, passwordHash) {
+    const pool = await getPool();
+    await pool.request()
+        .input('userId', sql.UniqueIdentifier, userId)
+        .input('passwordHash', sql.NVarChar(512), passwordHash)
+        .query('UPDATE dbo.Users SET PasswordHash = @passwordHash, UpdatedAt = SYSUTCDATETIME() WHERE UserId = @userId');
+    return true;
+}
+
 export async function updateUserAvatar(userId, avatarUrl) {
     const pool = await getPool();
     const result = await pool.request()

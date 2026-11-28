@@ -43,12 +43,12 @@ export async function findTasks({ userId, status, priority, projectId, q, page, 
                SortOrder AS sortOrder, CreatedAt AS createdAt, UpdatedAt AS updatedAt,
                Version AS version, COUNT_BIG(*) OVER() AS totalCount
         FROM dbo.Tasks WHERE ${where.join(' AND ')}
-        ORDER BY CreatedAt DESC, TaskId DESC
+        ORDER BY SortOrder ASC, CreatedAt DESC, TaskId DESC
         OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`);
 
     return {
-        data: result.recordset.map(({ id, title, description, status, isCompleted, priority, startAt, dueAt, estimatedMinutes, completedAt, sortOrder, createdAt, updatedAt }) => ({
-            id, title, description, status, isCompleted, priority, startAt, dueAt, estimatedMinutes, completedAt, sortOrder, createdAt, updatedAt,
+        data: result.recordset.map(({ id, projectId, title, description, status, isCompleted, priority, startAt, dueAt, estimatedMinutes, completedAt, sortOrder, createdAt, updatedAt }) => ({
+            id, projectId, title, description, status, isCompleted, priority, startAt, dueAt, estimatedMinutes, completedAt, sortOrder, createdAt, updatedAt,
         })),
         total: Number(result.recordset[0]?.totalCount ?? 0),
     };

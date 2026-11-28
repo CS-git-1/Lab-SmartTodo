@@ -1,7 +1,7 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHmac, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import nodemailer from 'nodemailer';
-import { createUser, findUserByEmail, findUserById, updateUserAvatar, createPasswordResetToken, deletePasswordResetToken, hasValidPasswordResetToken, consumePasswordResetToken } from '../repositories/authRepository.js';
+import { createUser, findUserByEmail, findUserById, findUserWithPasswordById, updateUserProfile, updateUserPassword, updateUserAvatar, createPasswordResetToken, deletePasswordResetToken, hasValidPasswordResetToken, consumePasswordResetToken } from '../repositories/authRepository.js';
 
 const scrypt = promisify(scryptCallback);
 const tokenTtlSeconds = 60 * 60 * 8;
@@ -129,4 +129,21 @@ export async function getUserById(userId) {
 
 export async function updateAvatar(userId, avatarUrl) {
     return updateUserAvatar(userId, avatarUrl);
+}
+
+export async function updateProfile(userId, displayName) {
+    return updateUserProfile(userId, displayName);
+}
+
+export async function changePassword(userId, { currentPassword, newPassword }) {
+    const user = await findUserWithPasswordById(userId);
+    if (!user || !(await passwordMatches(currentPassword, user.passwordHash))) {
+        const error = new Error('รหัสผ่านเดิมไม่ถูกต้อง');
+        error.code = 'INVALID_CURRENT_PASSWORD';
+        error.status = 400;
+        throw error;
+    }
+    const newHash = await passwordHash(newPassword);
+    await updateUserPassword(userId, newHash);
+    return true;
 }
