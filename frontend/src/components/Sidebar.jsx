@@ -18,6 +18,8 @@ import {
     FolderPlus,
     Trash2,
     GripVertical,
+    Pencil,
+    Check,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -48,6 +50,7 @@ export default function Sidebar({
     onTogglePriority,
     onSelectProject,
     onCreateProject,
+    onRenameProject,
     onDeleteProject,
     onReorderProjects,
     onQuickAdd,
@@ -58,8 +61,38 @@ export default function Sidebar({
     const [showNewProject, setShowNewProject] = useState(false);
     const [newProjectName, setNewProjectName] = useState("");
     const [creatingProject, setCreatingProject] = useState(false);
+    const [editingProjId, setEditingProjId] = useState(null);
+    const [editingProjName, setEditingProjName] = useState("");
+    const [renamingProj, setRenamingProj] = useState(false);
     const [draggedProjIndex, setDraggedProjIndex] = useState(null);
     const [dragOverProjIndex, setDragOverProjIndex] = useState(null);
+
+    function startRenameProject(proj) {
+        setEditingProjId(proj.id);
+        setEditingProjName(proj.name);
+    }
+
+    function cancelRenameProject() {
+        setEditingProjId(null);
+        setEditingProjName("");
+    }
+
+    async function handleRenameSubmit(e, proj) {
+        e.preventDefault();
+        const trimmed = editingProjName.trim();
+        if (!trimmed || renamingProj) return;
+        if (trimmed === proj.name) {
+            cancelRenameProject();
+            return;
+        }
+        setRenamingProj(true);
+        try {
+            const ok = await onRenameProject?.(proj.id, trimmed);
+            if (ok) cancelRenameProject();
+        } finally {
+            setRenamingProj(false);
+        }
+    }
 
     function handleProjDragStart(e, index) {
         setDraggedProjIndex(index);
@@ -278,8 +311,53 @@ export default function Sidebar({
                         <nav className="sidebar-nav" aria-label="กรองตามหมวดหมู่">
                             {projects.map((proj, index) => {
                                 const isActive = isTasksView && projectFilter === proj.id;
+                                const isEditingProj = editingProjId === proj.id;
                                 const isDragging = draggedProjIndex === index;
                                 const isDragOver = dragOverProjIndex === index && draggedProjIndex !== index;
+
+                                if (isEditingProj) {
+                                    return (
+                                        <form
+                                            key={proj.id}
+                                            className="sidebar-project-edit-form"
+                                            onSubmit={(e) => handleRenameSubmit(e, proj)}
+                                        >
+                                            <input
+                                                type="text"
+                                                className="sidebar-project-input"
+                                                value={editingProjName}
+                                                maxLength={150}
+                                                onChange={(e) => setEditingProjName(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Escape") cancelRenameProject();
+                                                }}
+                                                aria-label="แก้ไขชื่อหมวดหมู่"
+                                                disabled={renamingProj}
+                                                autoFocus
+                                            />
+                                            <button
+                                                type="submit"
+                                                className="sidebar-proj-edit-action save"
+                                                disabled={renamingProj || !editingProjName.trim()}
+                                                title="บันทึก (Enter)"
+                                                aria-label="บันทึกชื่อหมวดหมู่"
+                                            >
+                                                <Check size={13} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="sidebar-proj-edit-action cancel"
+                                                onClick={cancelRenameProject}
+                                                disabled={renamingProj}
+                                                title="ยกเลิก (Esc)"
+                                                aria-label="ยกเลิกการแก้ไข"
+                                            >
+                                                <X size={13} />
+                                            </button>
+                                        </form>
+                                    );
+                                }
+
                                 return (
                                     <div
                                         key={proj.id}
@@ -299,20 +377,38 @@ export default function Sidebar({
                                             type="button"
                                             className={`sidebar-nav-item${isActive ? " is-active" : ""}`}
                                             onClick={() => handleNavClick(() => onSelectProject(isActive ? "all" : proj.id))}
+                                            onDoubleClick={(e) => {
+                                                e.stopPropagation();
+                                                startRenameProject(proj);
+                                            }}
+                                            title="คลิกเพื่อกรอง หรือดับเบิลคลิกเพื่อแก้ไขชื่อ"
                                         >
                                             <Folder size={15} />
                                             <span className="sidebar-nav-label">{proj.name}</span>
                                             <span className="sidebar-badge">{projectCounts[proj.id] || 0}</span>
                                         </button>
-                                        <button
-                                            type="button"
-                                            className="sidebar-proj-del-btn"
-                                            onClick={() => onDeleteProject(proj)}
-                                            title={`ลบหมวดหมู่ "${proj.name}"`}
-                                            aria-label={`ลบหมวดหมู่ ${proj.name}`}
-                                        >
-                                            <Trash2 size={13} />
-                                        </button>
+                                        <div className="sidebar-proj-actions">
+                                            {onRenameProject && (
+                                                <button
+                                                    type="button"
+                                                    className="sidebar-proj-edit-btn"
+                                                    onClick={() => startRenameProject(proj)}
+                                                    title={`แก้ไขชื่อ "${proj.name}"`}
+                                                    aria-label={`แก้ไขชื่อหมวดหมู่ ${proj.name}`}
+                                                >
+                                                    <Pencil size={12} />
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                className="sidebar-proj-del-btn"
+                                                onClick={() => onDeleteProject(proj)}
+                                                title={`ลบหมวดหมู่ "${proj.name}"`}
+                                                aria-label={`ลบหมวดหมู่ ${proj.name}`}
+                                            >
+                                                <Trash2 size={13} />
+                                            </button>
+                                        </div>
                                     </div>
                                 );
                             })}

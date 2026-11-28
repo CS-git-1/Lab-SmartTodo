@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { Plus, ListChecks, Calendar, Flag, Folder } from "lucide-react";
+import IconSelect from "./IconSelect.jsx";
+import { PRIORITY_OPTIONS } from "../constants/taskOptions.js";
 
 const initialFields = { title: "", description: "", priority: "medium", dueDate: "", projectId: "" };
 
@@ -109,31 +111,36 @@ export default function TodoForm({
                 <span>แทรกรายการย่อย (- [ ])</span>
             </button>
             <div className="form-options-row">
-                <div className="form-select-group" data-priority={fields.priority}>
-                    <Flag size={15} className="input-prefix-icon priority-flag-icon" />
-                    <select name="priority" value={fields.priority} onChange={handleChange} aria-label="ระดับความสำคัญ" disabled={isSubmitting}>
-                        <option value="low">ความสำคัญต่ำ</option>
-                        <option value="medium">ความสำคัญกลาง</option>
-                        <option value="high">ความสำคัญสูง</option>
-                        <option value="urgent">🔥 เร่งด่วน</option>
-                    </select>
-                </div>
+                <IconSelect
+                    icon={Flag}
+                    iconClassName="priority-flag-icon"
+                    name="priority"
+                    value={fields.priority}
+                    onChange={handleChange}
+                    ariaLabel="ระดับความสำคัญ"
+                    disabled={isSubmitting}
+                    dataPriority={fields.priority}
+                    className="is-form-size"
+                >
+                    {PRIORITY_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                </IconSelect>
                 {projects.length > 0 && (
-                    <div className="form-select-group">
-                        <Folder size={15} className="input-prefix-icon" />
-                        <select
-                            name="projectId"
-                            value={fields.projectId || (activeProjectId !== "all" && activeProjectId !== "none" ? activeProjectId : "")}
-                            onChange={handleChange}
-                            aria-label="หมวดหมู่"
-                            disabled={isSubmitting}
-                        >
-                            <option value="">ไม่มีหมวดหมู่</option>
-                            {projects.map((p) => (
-                                <option key={p.id} value={p.id}>{p.name}</option>
-                            ))}
-                        </select>
-                    </div>
+                    <IconSelect
+                        icon={Folder}
+                        name="projectId"
+                        value={fields.projectId || (activeProjectId !== "all" && activeProjectId !== "none" ? activeProjectId : "")}
+                        onChange={handleChange}
+                        ariaLabel="หมวดหมู่"
+                        disabled={isSubmitting}
+                        className="is-form-size"
+                    >
+                        <option value="">ไม่มีหมวดหมู่</option>
+                        {projects.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                        ))}
+                    </IconSelect>
                 )}
                 <div className="due-date-container">
                     <label className={`due-date-field${fields.dueDate ? " has-value" : ""}`}>

@@ -1,4 +1,6 @@
 import { ListTodo, Clock, CheckCircle2, Trash2, Filter, ArrowUpDown, Download, Calendar, AlertCircle, Folder } from "lucide-react";
+import IconSelect from "./IconSelect.jsx";
+import { PRIORITY_OPTIONS, SORT_OPTIONS } from "../constants/taskOptions.js";
 
 const statuses = [
     { value: "all", label: "ทั้งหมด", icon: ListTodo },
@@ -73,52 +75,44 @@ export default function TodoFilter({
                 )}
             </div>
             <div className="priority-filter-row">
-                <label className="priority-filter-field">
-                    <Filter size={14} className="filter-icon" />
-                    <span>ความสำคัญ</span>
-                    <select
-                        value={currentPriority}
-                        onChange={(event) => onPriorityChange(event.target.value)}
-                        aria-label="กรองตามระดับความสำคัญ"
-                    >
-                        <option value="all">ทุกระดับ</option>
-                        <option value="urgent">🔥 เร่งด่วน</option>
-                        <option value="high">สูง</option>
-                        <option value="medium">กลาง</option>
-                        <option value="low">ต่ำ</option>
-                    </select>
-                </label>
+                <IconSelect
+                    icon={Filter}
+                    value={currentPriority}
+                    onChange={(event) => onPriorityChange(event.target.value)}
+                    ariaLabel="กรองตามระดับความสำคัญ"
+                    className={currentPriority !== "all" ? "is-filtered" : ""}
+                >
+                    <option value="all">ทุกระดับความสำคัญ</option>
+                    {PRIORITY_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                </IconSelect>
                 {onProjectChange && (
-                    <label className="priority-filter-field">
-                        <Folder size={14} className="filter-icon" />
-                        <span>หมวดหมู่</span>
-                        <select
-                            value={currentProject}
-                            onChange={(event) => onProjectChange(event.target.value)}
-                            aria-label="กรองตามหมวดหมู่"
-                        >
-                            <option value="all">ทุกหมวดหมู่</option>
-                            <option value="none">ไม่มีหมวดหมู่</option>
-                            {projects.map((p) => (
-                                <option key={p.id} value={p.id}>{p.name}</option>
-                            ))}
-                        </select>
-                    </label>
-                )}
-                <label className="priority-filter-field">
-                    <ArrowUpDown size={14} className="filter-icon" />
-                    <span>เรียงตาม</span>
-                    <select
-                        value={currentSort}
-                        onChange={(event) => onSortChange(event.target.value)}
-                        aria-label="เรียงลำดับรายการงาน"
+                    <IconSelect
+                        icon={Folder}
+                        value={currentProject}
+                        onChange={(event) => onProjectChange(event.target.value)}
+                        ariaLabel="กรองตามหมวดหมู่"
+                        className={currentProject !== "all" ? "is-filtered" : ""}
                     >
-                        <option value="manual">ตามลำดับที่จัดไว้</option>
-                        <option value="dueDate">วันครบกำหนด (ใกล้สุด)</option>
-                        <option value="priority">ระดับความสำคัญ (สูงสุด)</option>
-                        <option value="newest">สร้างล่าสุด</option>
-                    </select>
-                </label>
+                        <option value="all">ทุกหมวดหมู่</option>
+                        <option value="none">ไม่มีหมวดหมู่</option>
+                        {projects.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                        ))}
+                    </IconSelect>
+                )}
+                <IconSelect
+                    icon={ArrowUpDown}
+                    value={currentSort}
+                    onChange={(event) => onSortChange(event.target.value)}
+                    ariaLabel="เรียงลำดับรายการงาน"
+                    className={currentSort !== "manual" ? "is-filtered" : ""}
+                >
+                    {SORT_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                </IconSelect>
                 <div className="filter-actions-right">
                     {counts.all > 0 && (
                         <button className="export-button" type="button" onClick={onExport} title="ส่งออกรายการงาน">

@@ -9,7 +9,7 @@ import TodoForm from "./components/TodoForm.jsx";
 import TodoList from "./components/TodoList.jsx";
 import TodoSearch from "./components/TodoSearch.jsx";
 import { getCurrentUser, logout } from "./api/authApi.js";
-import { createProject, deleteProject, listProjects } from "./api/projectApi.js";
+import { createProject, deleteProject, listProjects, updateProject } from "./api/projectApi.js";
 import { createTask, deleteTask, listTasks, replaceTask, updateTask } from "./api/taskApi.js";
 import "./App.css";
 
@@ -318,6 +318,18 @@ export default function App() {
             return true;
         } catch (error) {
             showMessage(actionErrorMessage(error, "สร้างหมวดหมู่", "สร้างหมวดหมู่ไม่สำเร็จ"), true);
+            return false;
+        }
+    }
+
+    async function handleRenameProject(projectId, name) {
+        try {
+            const updated = await updateProject(projectId, { name });
+            setProjects((items) => items.map((p) => (p.id === projectId ? updated : p)));
+            showMessage(`เปลี่ยนชื่อหมวดหมู่เป็น "${updated.name}" แล้ว`);
+            return true;
+        } catch (error) {
+            showMessage(actionErrorMessage(error, "เปลี่ยนชื่อหมวดหมู่", "เปลี่ยนชื่อหมวดหมู่ไม่สำเร็จ"), true);
             return false;
         }
     }
@@ -692,6 +704,7 @@ export default function App() {
                     setCurrentPage(1);
                 }}
                 onCreateProject={handleCreateProject}
+                onRenameProject={handleRenameProject}
                 onDeleteProject={promptDeleteProject}
                 onReorderProjects={(reordered) => {
                     setProjects(reordered);
