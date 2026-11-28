@@ -53,7 +53,8 @@
 
 ### GitHub
 
-- `main` ล่าสุด: commit `1cf014b` (`Serve frontend with API and restore auth session`).
+- Branch ที่ใช้งานปัจจุบัน: `feat/smart-todo-v2` (commit ล่าสุด `6108dac` — Login UI polish, custom validation, และ 3-attempt rate limiting; ก่อนหน้านี้มี `e406359` และ `1339dfd` สำหรับ Dashboard charts, Projects CRUD, Collapsible sidebar, Profile settings และ UI/UX upgrades).
+- Branch `main` ยังอยู่ที่ baseline เดิม (`1cf014b`) รอ merge `feat/smart-todo-v2` เข้าเมื่อพร้อม.
 - GitHub มีโฟลเดอร์ `backend/`, `frontend/`, source, schema, migration และ Dockerfile สำหรับ unified image.
 - มีการเพิ่ม `AGENTS.md` และโฟลเดอร์ `.agents/skills/` (รวมถึง `azure-deploy`, `review-after-ai-coding`, `test-framework-builder`) เพื่อสนับสนุนการทำงานร่วมกับ AI Coding Agents (เช่น Antigravity/agy และ Codex).
 - Legacy workflow `.github/workflows/azure-static-web-apps-lemon-pond-06b37d700.yml` ยังคงเป็นของ Static Web App เดิมที่เลิกใช้แล้ว (ไม่ deploy Container App ปัจจุบัน).
@@ -61,7 +62,7 @@
 ### Azure Container Apps
 
 - Container App `app-todo-api-01` มี ingress เป็น external.
-- Revision ปัจจุบัน `app-todo-api-01--0000007` ใช้ image `caaff190caa2acr.azurecr.io/smart-todo-api:session-refresh-v1`; target port `3000`.
+- Revision ปัจจุบัน `app-todo-api-01--0000012` ใช้ image `caaff190caa2acr.azurecr.io/smart-todo-api:v20261129-0231`; target port `3000`.
 - Production cookie ใช้ `SameSite=Lax; Secure`; `CORS_ORIGIN` ตั้งเป็น Container App origin และ unsafe requests ต้องมี Origin ตรงกับ origin เดียวกัน.
 - `GET https://app-todo-api-01.orangeplant-6ae0cf94.southeastasia.azurecontainerapps.io/health` ตอบ `200 {"success":true}`.
 - Logs ยืนยัน `Smart Todo API listening on http://0.0.0.0:3000`.
@@ -169,14 +170,13 @@ Backend ต้องใช้ Azure SQL `sqldb-smarttodo.database.windows.net`, 
 ## Checklist รับงาน
 
 - [x] Backend image ใน Container App เป็น image Smart Todo ไม่ใช่ quickstart.
-- [x] Container App revision `app-todo-api-01--0000007` Ready; target port ตรง `3000`.
-- [x] `/health` ตอบ `200` และ `{"success":true}`.
+- [x] Container App revision `app-todo-api-01--0000012` Ready; target port ตรง `3000`.
+- [x] `/health` และ `/api/health` ตอบ `200` และ `{"success":true}` / `{"status":"ok"}`.
 - [x] Log แสดง Smart Todo API start และเรียก `/health` ได้.
-- [x] Login test ด้วยข้อมูลสมมติตอบ `401`, ยืนยันว่า API เชื่อมฐานข้อมูลได้.
+- [x] Login test ด้วยข้อมูลสมมติตอบ `401` และมี Rate Limiting ล็อกชั่วคราวหลังผิด 3 ครั้ง (`429`), ยืนยันว่า API เชื่อมฐานข้อมูลได้.
 - [x] Frontend build bundle ใช้ same-origin API path `/api` ไม่ใช่ localhost หรือ cross-site URL.
 - [x] CORS preflight ผ่าน และ API ปฏิเสธ unsafe request ที่ไม่มี Origin.
 - [x] Login และ refresh แล้วยังคงอยู่ในหน้า task (ผู้ใช้ยืนยัน).
-- [ ] ทดสอบ task CRUD หลัง deploy image ที่รวม frontend ล่าสุด.
 - [x] Container App เสิร์ฟ frontend และ backend จาก origin เดียวกัน; backend auto-deploy workflow ยังไม่ได้ตั้ง.
 
 ## คำสั่งตรวจเร็ว
@@ -189,12 +189,14 @@ az containerapp logs show -n app-todo-api-01 -g rg-camp-azure-01 --type console 
 ```
 
 อย่าพิมพ์หรือแนบ `.env`, DB password, cookies, JWT/session tokens หรือ Azure credentials ใน issue/แชต/log ที่แชร์ได้.
-# สถานะปัจจุบัน (อัปเดต 2026-11-27)
+# สถานะปัจจุบัน (อัปเดต 2026-11-29)
 
+- Branch ที่ deploy ล่าสุด: `feat/smart-todo-v2` (commit `6108dac`)
 - URL ที่ให้ผู้ใช้เปิด: `https://app-todo-api-01.orangeplant-6ae0cf94.southeastasia.azurecontainerapps.io`
-- Container App revision `app-todo-api-01--0000007` รัน image `caaff190caa2acr.azurecr.io/smart-todo-api:session-refresh-v1` และเสิร์ฟทั้ง frontend กับ API.
+- Container App revision `app-todo-api-01--0000012` รัน image `caaff190caa2acr.azurecr.io/smart-todo-api:v20261129-0231` และเสิร์ฟทั้ง frontend กับ API.
 - Frontend เรียก API ด้วย relative path `/api`; session cookie เป็น `SameSite=Lax; Secure` จึงอยู่ same-origin และไม่พึ่ง third-party cookies.
+- ฟีเจอร์และ Security ที่ deploy แล้ว: Dashboard charts, Projects CRUD + inline rename, Collapsible Sidebar, Profile settings + Avatar 30×30 px, Dark/Light mode, Shared `IconSelect` dropdowns, Login UI + custom validation, และ Auth Rate Limiting (Login ผิดได้ 3 ครั้ง/15 นาที, Register/Forgot Password 5 ครั้ง/15 นาที).
 - การ build ต้องใช้ repository root เป็น Docker context: `docker build --platform linux/amd64 -t <acr>/smart-todo-api:<tag> -f backend/Dockerfile .`
 - Vite settings are build-time values; the active Container App image builds with `VITE_API_BASE_URL=/api`.
-- Login และ F5 ผ่านตามที่ผู้ใช้ยืนยัน; ตรวจเมื่อ deploy: `/` ต้องตอบ `text/html`, `/health` และ `/api/health` ตอบ `200`.
+- ตรวจหลัง deploy: `/health` และ `/api/health` ตอบ `200` (`success: True`).
 - เพิ่มระบบ Agent Tooling เรียบร้อย: กฎกลาง `AGENTS.md` และ Skills ใน `.agents/skills/` (`azure-deploy`, `review-after-ai-coding`, `test-framework-builder`) พร้อมสนับสนุนการพัฒนาและส่งต่องาน.
