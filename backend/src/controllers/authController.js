@@ -1,3 +1,4 @@
+import { clearLoginFailures, recordLoginFailure } from '../middleware/rateLimit.js';
 import { changePassword as changePasswordService, getTokenLifetimeSeconds, getUserById, loginUser, registerUser, requestPasswordReset, resetPassword, updateAvatar as updateAvatarService, updateProfile as updateProfileService } from '../services/authService.js';
 import { logServerError, sendApiError } from '../utils/apiError.js';
 
@@ -43,7 +44,11 @@ export async function login(req, res) {
     if (!email || typeof password !== 'string') return validationError(res, 'กรุณาระบุอีเมลและรหัสผ่าน');
     try {
         const result = await loginUser({ email, password });
-        if (!result) return sendApiError(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+        if (!result) {
+            recordLoginFailure(req);
+            return sendApiError(res, 401, 'INVALID_CREDENTIALS', 'อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+        }
+        clearLoginFailures(req);
         return sendAuthenticated(res, 200, result);
     } catch (error) { return databaseError(res, error); }
 }

@@ -34,7 +34,7 @@ async function authRequest(path, options = {}) {
 export function login(email, password) {
     return authRequest("login", { method: "POST", body: { email, password } }).catch((error) => {
         if (error.status === 401 && error.code === "INVALID_CREDENTIALS") {
-            throw new Error("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+            throw new Error("อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง");
         }
         throw error;
     });

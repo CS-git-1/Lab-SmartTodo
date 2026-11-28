@@ -21,17 +21,56 @@ export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
 
     async function submit(event) {
         event.preventDefault();
-        setBusy(true);
         setError("");
         setNotice("");
-        if ((mode === "register" || mode === "reset") && password !== confirmPassword) {
-            setError("รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน");
-            setBusy(false);
-            return;
+
+        const trimmedEmail = email.trim();
+        if (mode === "login") {
+            if (!trimmedEmail || !password) {
+                setError("กรุณากรอกอีเมลและรหัสผ่าน");
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+                setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง");
+                return;
+            }
+        } else if (mode === "forgot") {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+                setError("กรุณาระบุอีเมลที่ถูกต้อง");
+                return;
+            }
+        } else if (mode === "register") {
+            if (!displayName.trim()) {
+                setError("กรุณาระบุชื่อที่แสดง");
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+                setError("กรุณาระบุอีเมลที่ถูกต้อง");
+                return;
+            }
+            if (password.length < 10) {
+                setError("รหัสผ่านต้องมี 10–200 ตัวอักษร");
+                return;
+            }
+            if (password !== confirmPassword) {
+                setError("รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน");
+                return;
+            }
+        } else if (mode === "reset") {
+            if (password.length < 10) {
+                setError("รหัสผ่านต้องมี 10–200 ตัวอักษร");
+                return;
+            }
+            if (password !== confirmPassword) {
+                setError("รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน");
+                return;
+            }
         }
+
+        setBusy(true);
         try {
             if (mode === "forgot") {
-                await requestPasswordReset(email);
+                await requestPasswordReset(trimmedEmail);
                 setNotice("หากมีบัญชีที่ใช้อีเมลนี้อยู่ ระบบได้ส่งคำแนะนำในการรีเซ็ตรหัสผ่านให้แล้ว");
             } else if (mode === "reset") {
                 await completePasswordReset(resetToken, password);
@@ -43,8 +82,8 @@ export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
                 setNotice("ตั้งรหัสผ่านใหม่สำเร็จแล้ว คุณสามารถเข้าสู่ระบบด้วยรหัสผ่านใหม่ได้ทันที");
             } else {
                 const result = mode === "login"
-                    ? await login(email, password)
-                    : await register(email, displayName, password);
+                    ? await login(trimmedEmail, password)
+                    : await register(trimmedEmail, displayName, password);
                 onAuthenticated(result);
             }
         } catch (requestError) {
@@ -76,7 +115,7 @@ export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
                     )}
                 </div>
                 <h1>{title}</h1>
-                <form className="form auth-form" onSubmit={submit}>
+                <form className="form auth-form" onSubmit={submit} noValidate>
                     {mode === "register" && (
                         <input value={displayName} onChange={(event) => setDisplayName(event.target.value)}
                             maxLength={100} placeholder="ชื่อที่แสดง (ตัวอักษร/ตัวเลข ไม่เกิน 100 ตัว)" aria-label="ชื่อที่แสดง" required />
@@ -91,7 +130,7 @@ export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
                             <input
                                 type={showPassword ? "text" : "password"}
                                 autoComplete={mode === "login" ? "current-password" : "new-password"}
-                                minLength={10}
+                                minLength={mode === "login" ? undefined : 10}
                                 maxLength={200}
                                 value={password}
                                 onChange={(event) => setPassword(event.target.value)}
@@ -115,7 +154,7 @@ export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
                             <input
                                 type={showConfirmPassword ? "text" : "password"}
                                 autoComplete="new-password"
-                                minLength={10}
+                                minLength={mode === "login" ? undefined : 10}
                                 maxLength={200}
                                 value={confirmPassword}
                                 onChange={(event) => setConfirmPassword(event.target.value)}
@@ -144,11 +183,11 @@ export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
                 {error && <p className="form-message error" role="alert">{error}</p>}
                 {mode === "login" && (
                     <div className="auth-links">
-                        <button className="filter-button" type="button" onClick={() => { setError(""); setNotice(""); setMode("forgot"); }}>
-                            ลืมรหัสผ่าน?
+                        <button className="filter-button auth-link-btn" type="button" onClick={() => { setError(""); setNotice(""); setMode("forgot"); }}>
+                            ลืมรหัส?
                         </button>
-                        <button className="filter-button" type="button" onClick={() => { setError(""); setNotice(""); setMode("register"); }}>
-                            ยังไม่มีบัญชี? สมัครสมาชิก
+                        <button className="filter-button auth-link-btn" type="button" onClick={() => { setError(""); setNotice(""); setMode("register"); }}>
+                            สมัครสมาชิก
                         </button>
                     </div>
                 )}
