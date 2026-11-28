@@ -6,6 +6,7 @@ CREATE TABLE dbo.Users (
     Email nvarchar(254) NOT NULL,
     DisplayName nvarchar(100) NOT NULL,
     PasswordHash nvarchar(512) NOT NULL,
+    AvatarUrl nvarchar(max) NULL,
     CreatedAt datetime2(3) NOT NULL CONSTRAINT DF_Users_Created DEFAULT SYSUTCDATETIME(),
     UpdatedAt datetime2(3) NOT NULL CONSTRAINT DF_Users_Updated DEFAULT SYSUTCDATETIME(),
     Version rowversion NOT NULL,

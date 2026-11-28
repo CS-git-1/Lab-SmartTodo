@@ -1,7 +1,7 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHmac, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import nodemailer from 'nodemailer';
-import { createUser, findUserByEmail, createPasswordResetToken, deletePasswordResetToken, hasValidPasswordResetToken, consumePasswordResetToken } from '../repositories/authRepository.js';
+import { createUser, findUserByEmail, findUserById, updateUserAvatar, createPasswordResetToken, deletePasswordResetToken, hasValidPasswordResetToken, consumePasswordResetToken } from '../repositories/authRepository.js';
 
 const scrypt = promisify(scryptCallback);
 const tokenTtlSeconds = 60 * 60 * 8;
@@ -121,4 +121,12 @@ export async function resetPassword({ token, password }) {
     if (!(await hasValidPasswordResetToken(tokenHash))) return false;
     const passwordDigest = await passwordHash(password);
     return consumePasswordResetToken({ tokenHash, passwordHash: passwordDigest });
+}
+
+export async function getUserById(userId) {
+    return findUserById(userId);
+}
+
+export async function updateAvatar(userId, avatarUrl) {
+    return updateUserAvatar(userId, avatarUrl);
 }

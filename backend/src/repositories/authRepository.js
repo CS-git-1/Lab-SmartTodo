@@ -8,7 +8,7 @@ export async function createUser({ email, displayName, passwordHash }) {
         .input('displayName', sql.NVarChar(100), displayName)
         .input('passwordHash', sql.NVarChar(512), passwordHash)
         .query(`INSERT dbo.Users (Email, DisplayName, PasswordHash)
-            OUTPUT INSERTED.UserId AS id, INSERTED.Email AS email, INSERTED.DisplayName AS displayName
+            OUTPUT INSERTED.UserId AS id, INSERTED.Email AS email, INSERTED.DisplayName AS displayName, INSERTED.AvatarUrl AS avatarUrl
             VALUES (@email, @displayName, @passwordHash)`);
     return result.recordset[0];
 }
@@ -16,7 +16,26 @@ export async function createUser({ email, displayName, passwordHash }) {
 export async function findUserByEmail(email) {
     const pool = await getPool();
     const result = await pool.request().input('email', sql.NVarChar(254), email)
-        .query('SELECT UserId AS id, Email AS email, DisplayName AS displayName, PasswordHash AS passwordHash FROM dbo.Users WHERE Email=@email');
+        .query('SELECT UserId AS id, Email AS email, DisplayName AS displayName, PasswordHash AS passwordHash, AvatarUrl AS avatarUrl FROM dbo.Users WHERE Email=@email');
+    return result.recordset[0] ?? null;
+}
+
+export async function findUserById(userId) {
+    const pool = await getPool();
+    const result = await pool.request().input('userId', sql.UniqueIdentifier, userId)
+        .query('SELECT UserId AS id, Email AS email, DisplayName AS displayName, AvatarUrl AS avatarUrl FROM dbo.Users WHERE UserId=@userId');
+    return result.recordset[0] ?? null;
+}
+
+export async function updateUserAvatar(userId, avatarUrl) {
+    const pool = await getPool();
+    const result = await pool.request()
+        .input('userId', sql.UniqueIdentifier, userId)
+        .input('avatarUrl', sql.NVarChar(sql.MAX), avatarUrl || null)
+        .query(`UPDATE dbo.Users
+            SET AvatarUrl = @avatarUrl, UpdatedAt = SYSUTCDATETIME()
+            OUTPUT INSERTED.UserId AS id, INSERTED.Email AS email, INSERTED.DisplayName AS displayName, INSERTED.AvatarUrl AS avatarUrl
+            WHERE UserId = @userId`);
     return result.recordset[0] ?? null;
 }
 

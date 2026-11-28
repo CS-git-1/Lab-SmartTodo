@@ -1,4 +1,4 @@
-import { getTokenLifetimeSeconds, loginUser, registerUser, requestPasswordReset, resetPassword } from '../services/authService.js';
+import { getTokenLifetimeSeconds, getUserById, loginUser, registerUser, requestPasswordReset, resetPassword, updateAvatar as updateAvatarService } from '../services/authService.js';
 import { logServerError, sendApiError } from '../utils/apiError.js';
 
 const authCookieName = 'smart-todo.session';
@@ -48,7 +48,24 @@ export async function login(req, res) {
 }
 
 export async function me(req, res) {
-    return res.json({ success: true, data: { id: req.auth.userId, email: req.auth.email, displayName: req.auth.displayName } });
+    const user = await getUserById(req.auth.userId);
+    if (!user) return sendApiError(res, 404, 'USER_NOT_FOUND', 'ไม่พบบัญชีผู้ใช้');
+    return res.json({ success: true, data: user });
+}
+
+export async function updateAvatar(req, res) {
+    const avatarUrl = req.body?.avatarUrl;
+    if (avatarUrl !== null && avatarUrl !== undefined && avatarUrl !== '') {
+        if (typeof avatarUrl !== 'string' || !avatarUrl.startsWith('data:image/') || avatarUrl.length > 16384) {
+            return validationError(res, 'รูปโปรไฟล์ต้องเป็น Data URL ของรูปภาพขนาดเล็ก (ไม่เกิน 16KB)');
+        }
+    }
+    try {
+        const updated = await updateAvatarService(req.auth.userId, avatarUrl || null);
+        return res.json({ success: true, data: updated });
+    } catch (error) {
+        return databaseError(res, error);
+    }
 }
 
 export async function logout(_req, res) {

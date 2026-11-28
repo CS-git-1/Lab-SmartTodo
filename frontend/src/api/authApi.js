@@ -59,3 +59,7 @@ export function requestPasswordReset(email) {
 export function completePasswordReset(token, password) {
     return authRequest("reset-password", { method: "POST", body: { token, password } });
 }
+
+export function updateUserAvatar(avatarUrl) {
+    return authRequest("avatar", { method: "PUT", body: { avatarUrl } });
+}

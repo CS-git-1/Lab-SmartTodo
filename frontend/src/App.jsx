@@ -5,7 +5,7 @@ import TodoFilter from "./components/TodoFilter.jsx";
 import TodoForm from "./components/TodoForm.jsx";
 import TodoList from "./components/TodoList.jsx";
 import TodoSearch from "./components/TodoSearch.jsx";
-import { getCurrentUser, logout } from "./api/authApi.js";
+import { getCurrentUser, logout, updateUserAvatar } from "./api/authApi.js";
 import { createTask, deleteTask, listTasks, replaceTask } from "./api/taskApi.js";
 import "./App.css";
 
@@ -17,6 +17,35 @@ function isValidDateString(value) {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(`${value}T00:00:00.000Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function resizeImageTo30x30(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพได้"));
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("ไม่สามารถโหลดรูปภาพได้"));
+            img.onload = () => {
+                const canvas = document.createElement("canvas");
+                canvas.width = 30;
+                canvas.height = 30;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) {
+                    reject(new Error("เบราว์เซอร์ไม่รองรับ Canvas 2D"));
+                    return;
+                }
+                const size = Math.min(img.width, img.height);
+                const sx = (img.width - size) / 2;
+                const sy = (img.height - size) / 2;
+                ctx.drawImage(img, sx, sy, size, size, 0, 0, 30, 30);
+                const dataUrl = canvas.toDataURL("image/webp", 0.85);
+                resolve(dataUrl);
+            };
+            img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
 }
 
 export default function App() {
@@ -38,6 +67,23 @@ export default function App() {
     const [isError, setIsError] = useState(false);
     const [messageType, setMessageType] = useState("");
     const titleInputRef = useRef(null);
+    const avatarInputRef = useRef(null);
+
+    async function handleAvatarChange(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        event.target.value = "";
+
+        showPendingMessage("กำลังเปลี่ยนรูปโปรไฟล์ (30x30)...");
+        try {
+            const base64Avatar = await resizeImageTo30x30(file);
+            const updatedUser = await updateUserAvatar(base64Avatar);
+            setUser(updatedUser);
+            showMessage("อัปเดตรูปโปรไฟล์เรียบร้อยแล้ว");
+        } catch (error) {
+            showMessage(actionErrorMessage(error, "อัปเดตรูปโปรไฟล์", "เปลี่ยนรูปโปรไฟล์ไม่สำเร็จ"), true);
+        }
+    }
 
     useEffect(() => {
         let isActive = true;
@@ -277,8 +323,26 @@ export default function App() {
             <header className="app-header">
                 <div className="user-bar">
                     <div className="user-profile">
-                        <div className="user-avatar" aria-hidden="true">
-                            <User size={15} />
+                        <div
+                            className="user-avatar"
+                            onClick={() => avatarInputRef.current?.click()}
+                            title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์ (ระบบย่อเป็น 30x30 px ให้อัตโนมัติ)"
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") avatarInputRef.current?.click(); }}
+                        >
+                            {user?.avatarUrl ? (
+                                <img src={user.avatarUrl} alt="รูปโปรไฟล์" className="user-avatar-img" />
+                            ) : (
+                                <User size={15} />
+                            )}
+                            <input
+                                type="file"
+                                ref={avatarInputRef}
+                                accept="image/*"
+                                style={{ display: "none" }}
+                                onChange={handleAvatarChange}
+                            />
                         </div>
                         <span className="user-name">{user?.displayName || user?.email}</span>
                     </div>
