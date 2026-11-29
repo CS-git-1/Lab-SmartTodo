@@ -20,6 +20,8 @@ import {
     GripVertical,
     Pencil,
     Check,
+    ChevronUp,
+    ChevronDown,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -124,6 +126,15 @@ export default function Sidebar({
         updated.splice(targetIndex, 0, moved);
         onReorderProjects?.(updated);
         handleProjDragEnd();
+    }
+
+    function handleMoveProject(index, delta) {
+        const targetIndex = index + delta;
+        if (targetIndex < 0 || targetIndex >= projects.length) return;
+        const updated = [...projects];
+        const [moved] = updated.splice(index, 1);
+        updated.splice(targetIndex, 0, moved);
+        onReorderProjects?.(updated);
     }
 
     function handleNavClick(callback) {
@@ -388,6 +399,30 @@ export default function Sidebar({
                                             <span className="sidebar-badge">{projectCounts[proj.id] || 0}</span>
                                         </button>
                                         <div className="sidebar-proj-actions">
+                                            {projects.length > 1 && (
+                                                <div className="sidebar-proj-reorder-btns" role="group" aria-label={`จัดลำดับหมวดหมู่ ${proj.name}`}>
+                                                    <button
+                                                        type="button"
+                                                        className="sidebar-proj-move-btn"
+                                                        onClick={() => handleMoveProject(index, -1)}
+                                                        disabled={index === 0}
+                                                        title={`เลื่อนหมวดหมู่ "${proj.name}" ขึ้น`}
+                                                        aria-label={`เลื่อนหมวดหมู่ ${proj.name} ขึ้น`}
+                                                    >
+                                                        <ChevronUp size={13} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="sidebar-proj-move-btn"
+                                                        onClick={() => handleMoveProject(index, 1)}
+                                                        disabled={index === projects.length - 1}
+                                                        title={`เลื่อนหมวดหมู่ "${proj.name}" ลง`}
+                                                        aria-label={`เลื่อนหมวดหมู่ ${proj.name} ลง`}
+                                                    >
+                                                        <ChevronDown size={13} />
+                                                    </button>
+                                                </div>
+                                            )}
                                             {onRenameProject && (
                                                 <button
                                                     type="button"

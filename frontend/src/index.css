@@ -11,8 +11,10 @@
 * { box-sizing: border-box; }
 
 body {
+    display: flow-root;
     min-width: 320px;
     min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
     padding: 0;
     background: radial-gradient(ellipse at 12% 0%, #ccecff 0, transparent 38%), radial-gradient(ellipse at 92% 10%, #dff6f5 0, transparent 32%), #eef8ff;

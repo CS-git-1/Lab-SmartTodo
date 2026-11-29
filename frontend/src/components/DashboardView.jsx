@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, AlertCircle, ListTodo, ArrowRight, Folder, Calendar, X } from "lucide-react";
 
 function getDateKey(offsetDays = 0) {
@@ -22,8 +22,22 @@ export default function DashboardView({
     onGoToTasks,
 }) {
     const [donutHover, setDonutHover] = useState(null);
+    const [activeTooltip, setActiveTooltip] = useState(null);
     const [selectedProjId, setSelectedProjId] = useState("all");
+    const dashboardRef = useRef(null);
     const todayStr = getDateKey(0);
+
+    useEffect(() => {
+        if (!activeTooltip && !donutHover) return undefined;
+        function handlePointerDown(e) {
+            if (!e.target.closest?.(".has-tooltip, .donut-svg-wrap, .donut-legend-item")) {
+                setActiveTooltip(null);
+                setDonutHover(null);
+            }
+        }
+        document.addEventListener("pointerdown", handlePointerDown);
+        return () => document.removeEventListener("pointerdown", handlePointerDown);
+    }, [activeTooltip, donutHover]);
 
     const scopedTodos = selectedProjId === "all"
         ? todos
@@ -116,12 +130,12 @@ export default function DashboardView({
     ];
 
     return (
-        <section className="dashboard-view" aria-label="ภาพรวมและกราฟสถิติงาน">
+        <section ref={dashboardRef} className="dashboard-view" aria-label="ภาพรวมและกราฟสถิติงาน">
             <div className="dashboard-hero">
                 <div>
                     <p className="eyebrow">Analytics & Overview</p>
                     <h1><span className="title-gradient">ภาพรวมของงาน (Dashboard)</span></h1>
-                    <p className="intro">สรุปสถานะ ความสำคัญ หมวดหมู่ และภาระงานล่วงหน้า 7 วัน (นำเมาส์วางบนกราฟเพื่อดู %)</p>
+                    <p className="intro">สรุปสถานะ ความสำคัญ หมวดหมู่ และภาระงานล่วงหน้า 7 วัน (ชี้หรือแตะบนกราฟเพื่อดู %)</p>
                 </div>
                 <button
                     type="button"
@@ -215,6 +229,7 @@ export default function DashboardView({
                                             transform="rotate(-90 70 70)"
                                             onMouseEnter={() => setDonutHover(donutSegments[0])}
                                             onMouseLeave={() => setDonutHover(null)}
+                                            onClick={() => setDonutHover((prev) => (prev?.key === donutSegments[0].key ? null : donutSegments[0]))}
                                         />
                                         <circle
                                             cx="70"
@@ -229,6 +244,7 @@ export default function DashboardView({
                                             transform="rotate(-90 70 70)"
                                             onMouseEnter={() => setDonutHover(donutSegments[1])}
                                             onMouseLeave={() => setDonutHover(null)}
+                                            onClick={() => setDonutHover((prev) => (prev?.key === donutSegments[1].key ? null : donutSegments[1]))}
                                         />
                                         <circle
                                             cx="70"
@@ -243,6 +259,7 @@ export default function DashboardView({
                                             transform="rotate(-90 70 70)"
                                             onMouseEnter={() => setDonutHover(donutSegments[2])}
                                             onMouseLeave={() => setDonutHover(null)}
+                                            onClick={() => setDonutHover((prev) => (prev?.key === donutSegments[2].key ? null : donutSegments[2]))}
                                         />
                                     </>
                                 )}
@@ -257,8 +274,17 @@ export default function DashboardView({
                                 <li
                                     key={seg.key}
                                     className="donut-legend-item"
+                                    role="button"
+                                    tabIndex={0}
                                     onMouseEnter={() => setDonutHover(seg)}
                                     onMouseLeave={() => setDonutHover(null)}
+                                    onClick={() => setDonutHover((prev) => (prev?.key === seg.key ? null : seg))}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            setDonutHover((prev) => (prev?.key === seg.key ? null : seg));
+                                        }
+                                    }}
                                 >
                                     <span className="legend-dot" style={{ background: seg.color }} />
                                     <span className="legend-name">{seg.label}</span>
@@ -273,9 +299,24 @@ export default function DashboardView({
                 <article className="chart-card">
                     <h3 className="chart-title">งานแยกตามระดับความสำคัญ</h3>
                     <div className="hbar-list">
-                        {priorityRows.map((row) => (
-                            <div key={row.key} className="hbar-item has-tooltip">
-                                <div className="chart-tooltip">
+                        {priorityRows.map((row) => {
+                            const tipKey = `prio-${row.key}`;
+                            const isVisible = activeTooltip === tipKey;
+                            return (
+                            <div
+                                key={row.key}
+                                className="hbar-item has-tooltip"
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => setActiveTooltip((prev) => (prev === tipKey ? null : tipKey))}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        setActiveTooltip((prev) => (prev === tipKey ? null : tipKey));
+                                    }
+                                }}
+                            >
+                                <div className={`chart-tooltip${isVisible ? " is-visible" : ""}`}>
                                     <strong>{row.label}:</strong> {row.percentOfAll}% ของงานทั้งหมด · ทำเสร็จ {row.done}/{row.total} ({row.donePercent}%)
                                 </div>
                                 <div className="hbar-label-row">
@@ -291,7 +332,8 @@ export default function DashboardView({
                                     />
                                 </div>
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </article>
 
@@ -305,9 +347,23 @@ export default function DashboardView({
                         {upcomingDays.map((day) => {
                             const heightPercent = day.count > 0 ? Math.max(14, Math.round((day.count / maxDayCount) * 100)) : 4;
                             const dayPct = pct(day.count, totalUpcoming7Days);
+                            const tipKey = `day-${day.dateKey}`;
+                            const isVisible = activeTooltip === tipKey;
                             return (
-                                <div key={day.dateKey} className={`vbar-col has-tooltip${day.isToday ? " is-today" : ""}`}>
-                                    <div className="chart-tooltip">
+                                <div
+                                    key={day.dateKey}
+                                    className={`vbar-col has-tooltip${day.isToday ? " is-today" : ""}`}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => setActiveTooltip((prev) => (prev === tipKey ? null : tipKey))}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            setActiveTooltip((prev) => (prev === tipKey ? null : tipKey));
+                                        }
+                                    }}
+                                >
+                                    <div className={`chart-tooltip${isVisible ? " is-visible" : ""}`}>
                                         <strong>{day.label}:</strong> {day.count} งาน ({dayPct}% ของสัปดาห์นี้)
                                     </div>
                                     <span className="vbar-value">{day.count > 0 ? day.count : ""}</span>

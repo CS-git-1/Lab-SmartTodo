@@ -50,6 +50,15 @@ export default function TodoList({
         handleDragEnd();
     }
 
+    function handleMoveByStep(index, delta) {
+        const targetIndex = index + delta;
+        if (targetIndex < 0 || targetIndex >= todos.length) return;
+        const updated = [...todos];
+        const [movedItem] = updated.splice(index, 1);
+        updated.splice(targetIndex, 0, movedItem);
+        onReorder?.(updated);
+    }
+
     if (todos.length === 0) {
         return (
             <ul className="todo-list">
@@ -100,6 +109,11 @@ export default function TodoList({
                     onDragOver={handleDragOver}
                     onDragEnd={handleDragEnd}
                     onDrop={handleDrop}
+                    showTouchReorder={isDragEnabled && todos.length > 1}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < todos.length - 1}
+                    onMoveUp={() => handleMoveByStep(index, -1)}
+                    onMoveDown={() => handleMoveByStep(index, 1)}
                 />
             ))}
         </ul>

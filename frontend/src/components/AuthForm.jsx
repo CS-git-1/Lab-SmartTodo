@@ -98,7 +98,7 @@ export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
             : mode === "forgot" ? "ลืมรหัสผ่าน" : "ตั้งรหัสผ่านใหม่";
 
     return (
-        <main className="app">
+        <main className="app auth-page">
             <section className="panel auth-panel">
                 <div className="auth-panel-top">
                     <p className="eyebrow">Smart Todo</p>

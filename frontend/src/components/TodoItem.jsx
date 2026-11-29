@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Calendar, AlertCircle, Pencil, Trash2, Save, X, Flag, GripVertical, Clock, CalendarPlus, CheckSquare, Folder, FolderPlus } from "lucide-react";
+import { Check, Calendar, AlertCircle, Pencil, Trash2, Save, X, Flag, GripVertical, Clock, CalendarPlus, CheckSquare, Folder, FolderPlus, ChevronUp, ChevronDown } from "lucide-react";
 
 const subtaskRegex = /^- \[([ xX])\] (.*)$/;
 
@@ -31,6 +31,11 @@ export default function TodoItem({
     onDragOver,
     onDragEnd,
     onDrop,
+    showTouchReorder = false,
+    canMoveUp = false,
+    canMoveDown = false,
+    onMoveUp,
+    onMoveDown,
 }) {
     const [isEditing, setIsEditing] = useState(false);
     const [showDuePopover, setShowDuePopover] = useState(false);
@@ -71,10 +76,10 @@ export default function TodoItem({
                 setShowProjectPopover(false);
             }
         }
-        document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener("pointerdown", handleClickOutside);
         document.addEventListener("keydown", handleEscape);
         return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("pointerdown", handleClickOutside);
             document.removeEventListener("keydown", handleEscape);
         };
     }, [showDuePopover, showProjectPopover]);
@@ -468,6 +473,30 @@ export default function TodoItem({
                     <span className={`status-pill ${todo.completed ? "status-done" : "status-active"}`}>
                         {todo.completed ? "เสร็จแล้ว" : "รอดำเนินการ"}
                     </span>
+                    {showTouchReorder && (
+                        <div className="touch-reorder-btns" role="group" aria-label="จัดลำดับงาน">
+                            <button
+                                className="icon-action-btn move-btn"
+                                type="button"
+                                aria-label={`เลื่อนงาน ${todo.title} ขึ้น`}
+                                onClick={onMoveUp}
+                                disabled={!canMoveUp || isPending}
+                                title="เลื่อนขึ้น"
+                            >
+                                <ChevronUp size={15} />
+                            </button>
+                            <button
+                                className="icon-action-btn move-btn"
+                                type="button"
+                                aria-label={`เลื่อนงาน ${todo.title} ลง`}
+                                onClick={onMoveDown}
+                                disabled={!canMoveDown || isPending}
+                                title="เลื่อนลง"
+                            >
+                                <ChevronDown size={15} />
+                            </button>
+                        </div>
+                    )}
                     <button
                         className="icon-action-btn edit"
                         type="button"

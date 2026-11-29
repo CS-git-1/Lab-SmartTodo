@@ -220,8 +220,19 @@ export default function App() {
         setLoadAttempt((attempt) => attempt + 1);
     }
 
+    const hasOverlayOpen = Boolean(mobileMenuOpen || showCreateModal || showAssignTasksModal || taskToDelete || projectToDelete || showClearConfirm || showExportModal);
+
     useEffect(() => {
-        if (!taskToDelete && !projectToDelete && !showExportModal && !showClearConfirm && !mobileMenuOpen && !showCreateModal && !showAssignTasksModal) return undefined;
+        if (!hasOverlayOpen) return undefined;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [hasOverlayOpen]);
+
+    useEffect(() => {
+        if (!hasOverlayOpen) return undefined;
         function handleKeyDown(e) {
             if (e.key === "Escape") {
                 setTaskToDelete(null);
@@ -235,7 +246,7 @@ export default function App() {
         }
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [taskToDelete, projectToDelete, showExportModal, showClearConfirm, mobileMenuOpen, showCreateModal, showAssignTasksModal]);
+    }, [hasOverlayOpen]);
 
     useEffect(() => {
         if (!isAuthenticated) return undefined;
@@ -1331,6 +1342,17 @@ export default function App() {
                     คีย์ลัด: <kbd className="kbd-hint">/</kbd> ค้นหา · <kbd className="kbd-hint">N</kbd> เพิ่มงาน · <kbd className="kbd-hint">Ctrl+Enter</kbd> บันทึก · <kbd className="kbd-hint">Esc</kbd> ปิดหน้าต่าง
                 </span>
             </footer>
+            {currentView !== "profile" && !hasOverlayOpen && (
+                <button
+                    type="button"
+                    className="mobile-fab-add"
+                    onClick={() => setShowCreateModal(true)}
+                    aria-label="เพิ่มงานใหม่"
+                    title="เพิ่มงานใหม่"
+                >
+                    <Plus size={24} strokeWidth={2.5} />
+                </button>
+            )}
             </main>
         </div>
     );
